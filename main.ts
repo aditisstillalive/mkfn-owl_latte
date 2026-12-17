@@ -194,6 +194,11 @@ function drawOwl(L: Layer, rnd: () => number) {
   for (const [x, y, a] of [[ox - 150, hy + 30, -2.2], [ox - 156, hy + 70, -1.9], [ox + 150, hy + 40, 2.3]] as [number, number, number][]) {
     L.fill(P(T(x, y, a)).moveTo(-10, 0).quadTo(0, -34, 10, 0), PAL.owl);
   }
+  // and a few rumpled feathers sticking out along the body: bed-head, all over
+  for (const [x, y, a, l] of [[ox - 146, feet - 210, -1.75, 30], [ox - 150, feet - 160, -1.5, 24], [ox - 138, feet - 262, -2.1, 26], [ox + 118, feet - 312, 0.9, 26]] as [number, number, number, number][]) {
+    L.fill(P(T(x, y, a)).moveTo(-11, 2).quadTo(-2, -l * 0.7, 4, -l).quadTo(6, -l * 0.5, 11, 2), PAL.owlDark);
+    L.fill(P(T(x, y, a)).moveTo(-6, 2).quadTo(-1, -l * 0.55, 3, -l * 0.8).quadTo(4, -l * 0.4, 6, 2), PAL.owl);
+  }
   L.fill(P().ellipse(ox - 58, hy, 78, 74), PAL.disc);
   L.fill(P().ellipse(ox + 58, hy, 78, 74), PAL.disc);
   L.fill(P().ellipse(ox, hy + 20, 60, 50), PAL.disc);
@@ -257,6 +262,12 @@ function drawPour(L: Layer) {
   const wm = T(420, 640, -1.25, 0.85);
   L.fill(P(wm).blob([[-36, -90], [30, -84], [44, 20], [10, 96], [-30, 60]]), PAL.owl);
   for (let k = 0; k < 4; k++) L.stroke([ap(wm, -20 + k * 14, -40), ap(wm, -16 + k * 12, 60)], 3, C('#8c5a2c', 0.7));
+  // wing-tip feathers curled carefully round the pitcher's base
+  for (let k = 0; k < 3; k++) {
+    const [fx, fy] = ap(pm, -44 + k * 26, 96);
+    L.fill(P(T(fx, fy, 0.86 + 0.2 - k * 0.1)).ellipse(0, -6, 13, 26), PAL.owlDark);
+    L.fill(P(T(fx, fy, 0.86 + 0.2 - k * 0.1)).ellipse(-1, -8, 9, 21), PAL.owl);
+  }
 }
 
 function drawSteamAndZ(L: Layer) {
