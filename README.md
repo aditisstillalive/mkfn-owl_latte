@@ -8,7 +8,8 @@ Entry for the make.fun bounty **Brewed to Perfection: A Sleepy Owl Barista's Fir
 
 A tiny tawny owl in a green café apron (badge: TRAINEE), one eye half-shut and head feathers
 ruffled, tips a steel pitcher and pours steamed milk into a big ceramic mug. The foam heart comes
-out hilariously crooked: one lobe ballooned, the other shrunk, its tail dragged off sideways.
+out hilariously crooked: one lobe about twice the size of the other, its tip swerving off in a
+wobbly drip trail that ends right where the milk stream is still landing.
 
 ## Run
 

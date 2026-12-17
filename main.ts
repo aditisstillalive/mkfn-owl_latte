@@ -90,27 +90,30 @@ function drawCounter(L: Layer) {
 // ---------------------------------------------------------------- the mug and its crooked heart
 const MUG = { cx: 650, cy: 736, rx: 210, ry: 112 };
 
-function heartPoint(t: number): Pt {
-  // the textbook heart (x right, y up)...
-  const x = 16 * Math.pow(Math.sin(t), 3);
-  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-  return [x, y];
-}
-/** ...poured by a drowsy owl: one lobe ballooned, the other shrunk and slumped,
- * the point dragged off sideways into a wobbly tail. Returns surface coords. */
-function crookedHeart(): Pt[] {
-  const pts: Pt[] = [];
-  for (let i = 0; i < 160; i++) {
-    const t = (i / 160) * Math.PI * 2;
-    let [x, y] = heartPoint(t);
-    if (x < 0) { x *= 1.24; y = y * 1.12 + 1; } else { x *= 0.8; y = y * 0.84 - 1.2; }
-    // drag the bottom point sideways into a wobbly tail
-    const tip = smooth(-6, -17, y);
-    x += tip * 8 + Math.sin(y * 0.8) * tip * 1.5;
-    y -= tip * 2.5;
-    pts.push([x, y]);
+/** The heart a drowsy owl pours: the left lobe ballooned to about twice the size
+ * of the right one, both rounding down to a point that swerves off to the right.
+ * Smooth-curve control points in surface coords (u right, v up), clockwise from
+ * the tip. */
+const HEART: Pt[] = [
+  [4, -14], [-2, -10.5], [-10, -4.5], [-16.5, 1.5], [-18, 8], [-15.5, 14.5], [-9, 18.4], [-2.5, 17.2], [0.8, 12],
+  [1.8, 5], [3.4, 9], [6.8, 11.2], [11.2, 9.6], [13.6, 5], [12.8, -0.5], [10, -6], [7, -11],
+];
+/** Where the stream lands: the heart's tip trails off in a wobbly drip line to here. */
+const LAND: Pt = [11.5, -24];
+/** The drip trail from the heart's tip, swerving left, right, left, then off to LAND. */
+const TRAIL: Pt[] = [[4.4, -13.6], [2.4, -16.6], [4, -19.4], [2.4, -21.8], [5, -24], [8.4, -24.6], [11.5, -24]];
+function smoothLine(pts: Pt[], n = 10): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
   }
-  return pts;
+  out.push(pts[pts.length - 1]);
+  return out;
 }
 /** surface (u right, v up, ~-20..20) → screen, seen from above at an angle */
 function onSurface(u: number, v: number, k = 6.6, rot = 0.2): Pt {
@@ -141,11 +144,23 @@ function drawMug(L: Layer) {
   L.fill(P().ellipse(cx, cy + 3, rx - 14, ry - 10), radial(cx - 10, cy + 6, rx - 14, ry - 10, [[0, PAL.crema], [0.75, C('#b06f33')], [1, PAL.cremaDark]]));
   // a ring of microfoam round the edge
   L.stroke(P().ellipse(cx, cy + 3, rx - 24, ry - 18).polys[0], 6, C('#f0dcc0', 0.6), 1, true);
-  // the crooked heart: shadow, foam, inner sheen
-  const heart = crookedHeart();
-  L.fill(P().poly(heart.map(([u, v]) => onSurface(u + 0.4, v - 0.5))), C('#8a4d22', 0.5));
-  L.fill(P().poly(heart.map(([u, v]) => onSurface(u, v))), PAL.foam);
-  L.fill(P().poly(heart.map(([u, v]) => onSurface(u * 0.8 - 1.2, v * 0.8 + 1))), C('#ffffff', 0.55));
+  // the crooked heart and its drip trail: shadow, foam, inner sheen
+  const heartAt = (du: number, dv: number) => P().blob(HEART.map(([u, v]) => onSurface(u + du, v + dv)));
+  const trail = smoothLine(TRAIL);
+  const trailW = (t: number) => 17 - 8 * smooth(0, 0.5, t) + 2 * Math.sin(t * 11);
+  L.fill(heartAt(0.4, -0.5), C('#8a4d22', 0.5));
+  L.stroke(trail.map(([u, v]) => onSurface(u + 0.4, v - 0.5)), trailW, C('#8a4d22', 0.5));
+  L.fill(heartAt(0, 0), PAL.foam);
+  L.stroke(trail.map(([u, v]) => onSurface(u, v)), trailW, PAL.foam);
+  // little drips beaded along the trail, and the puddle where the stream lands
+  for (const [u, v, r] of [[6.2, -17.4, 5], [0.2, -20.4, 4], [7.2, -22, 3.5]] as [number, number, number][]) {
+    const [x, y] = onSurface(u, v);
+    L.fill(P().ellipse(x, y, r, r * 0.75), PAL.foam);
+  }
+  const [px, py] = onSurface(...LAND);
+  L.fill(P().ellipse(px + 1, py + 3, 16, 9), C('#8a4d22', 0.4));
+  L.fill(P().ellipse(px, py, 15, 8.5), PAL.foam);
+  L.fill(P().blob(HEART.map(([u, v]) => onSurface(u * 0.8 - 2, v * 0.8 + 1.6))), C('#ffffff', 0.55));
   // rim highlight
   L.stroke(P().ellipse(cx, cy, rx - 4, ry - 4, 0, Math.PI * 1.05, Math.PI * 1.6).polys[0], 4, C('#ffffff', 0.7));
 }
@@ -246,9 +261,9 @@ function drawPour(L: Layer) {
   L.fill(P(pm).ellipse(0, -80, 70, 14), C('#b7c2ca'));
   // handle
   L.stroke([ap(pm, -70, -50), ap(pm, -120, -30), ap(pm, -118, 40), ap(pm, -80, 60)], 18, PAL.steelDark);
-  // the milk: a smooth ribbon from the spout to the heart's tail
+  // the milk: a smooth ribbon from the spout to the end of the heart's drip trail
   const spout = ap(pm, 124, -104);
-  const land = onSurface(6.5, -19);
+  const land = onSurface(...LAND);
   const stream: Pt[] = [];
   for (let i = 0; i <= 24; i++) {
     const t = i / 24;
